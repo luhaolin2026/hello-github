@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>雅马哈 SMT 上机程序助手</title>
+<script src="xlsx.full.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';document.head.appendChild(s);"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Microsoft YaHei", sans-serif; margin: 0; background: #f4f6f8; color: #24292f; font-size: 14px; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 60px; }
+  .card { background: #fff; border: 1px solid #d0d7de; border-radius: 10px; padding: 22px 24px; margin-bottom: 18px; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  h2 { margin: 0 0 14px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .step { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #1f883d; color: #fff; font-size: 13px; }
+  .sub { color: #57606a; margin: 0; font-size: 13px; line-height: 1.6; }
+  .badge { display: inline-block; background: #ddf4ff; color: #0969da; border: 1px solid #b6e3ff; border-radius: 20px; padding: 2px 10px; font-size: 12px; }
+  .warn-box { background: #fff8c5; border: 1px solid #d4a72c; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #5c4500; line-height: 1.7; margin-top: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .drop { border: 2px dashed #b6e3ff; background: #f6fbff; border-radius: 8px; padding: 16px; cursor: pointer; transition: .15s; }
+  .drop:hover, .drop.over { border-color: #0969da; background: #eaf5ff; }
+  .drop b { display: block; margin-bottom: 4px; }
+  .drop span { color: #57606a; font-size: 12px; }
+  .fname { margin-top: 8px; font-size: 12px; color: #1f883d; font-weight: 600; word-break: break-all; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  label.lbl { font-size: 12px; color: #57606a; min-width: 90px; }
+  select, input[type=text] { padding: 6px 8px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; font-size: 13px; }
+  select { min-width: 150px; }
+  button { border: 1px solid #d0d7de; background: #fff; border-radius: 6px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+  button:hover { background: #f3f4f6; }
+  button.primary { background: #1f883d; border-color: #1f883d; color: #fff; font-weight: 600; }
+  button.primary:hover { background: #1a7f37; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+  .map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .map-item { border: 1px solid #eaeef2; border-radius: 8px; padding: 10px; }
+  .map-item label { display: block; font-size: 12px; color: #57606a; margin-bottom: 5px; font-weight: 600; }
+  .map-item select { width: 100%; min-width: 0; }
+  .tbl-wrap { overflow: auto; max-height: 430px; border: 1px solid #d0d7de; border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; white-space: nowrap; }
+  th, td { border-bottom: 1px solid #eaeef2; border-right: 1px solid #f0f2f4; padding: 6px 9px; text-align: left; }
+  th { background: #f6f8fa; position: sticky; top: 0; z-index: 1; font-weight: 600; }
+  tr.err { background: #ffebe9; }
+  tr.warn { background: #fff8c5; }
+  tr.crit { box-shadow: inset 4px 0 0 #bf8700; }
+  .pill { display: inline-block; border-radius: 4px; padding: 1px 6px; font-size: 11px; margin-right: 4px; }
+  .pill.red { background: #ffebe9; color: #cf222e; border: 1px solid #ff8182; }
+  .pill.yellow { background: #fff8c5; color: #7d4e00; border: 1px solid #e3b341; }
+  .pill.blue { background: #ddf4ff; color: #0969da; border: 1px solid #b6e3ff; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .stat { border: 1px solid #d0d7de; border-radius: 8px; padding: 8px 14px; min-width: 110px; }
+  .stat b { display: block; font-size: 20px; }
+  .stat span { font-size: 12px; color: #57606a; }
+  .list { max-height: 200px; overflow: auto; border: 1px solid #d0d7de; border-radius: 8px; padding: 8px 12px; font-size: 12px; line-height: 1.8; }
+  .hidden { display: none; }
+  .cols { display: flex; flex-wrap: wrap; gap: 6px; }
+  .col-chip { border: 1px solid #d0d7de; border-radius: 6px; padding: 5px 9px; font-size: 12px; cursor: pointer; user-select: none; background: #fff; }
+  .col-chip.on { background: #1f883d; color: #fff; border-color: #1f883d; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>雅马哈 SMT 上机程序助手 <span class="badge">纯本地运行 · 文件不上传</span></h1>
+    <p class="sub">导入 BOM + CAD 坐标 → 按位号自动合并、校验 → 对齐厂里现有雅马哈模板，一键导出可直接导入机器的程序表与料站表。</p>
+    <div class="warn-box">
+      <b>使用前必读</b>：本工具只做格式整理与校验，<b>不替代工程师审核</b>。料站号、缺失料号一律留空或标记，绝不自动编造；导出后请重点复核 IC / MCU / 电源 / 存储器等关键器件，以及首件贴装。因 BOM 或坐标错误造成的报废由使用者自行承担。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">1</span> 导入文件</h2>
+    <div class="grid2">
+      <div class="drop" id="dropBom" onclick="document.getElementById('fileBom').click()">
+        <b>BOM 清单</b>
+        <span>点击选择或拖入 · 支持 .xlsx / .xls / .csv / .txt</span>
+        <input type="file" id="fileBom" class="hidden" accept=".xlsx,.xls,.csv,.txt" onchange="loadFile(this.files[0],'bom')">
+        <div class="fname" id="nameBom">未导入</div>
+        <div class="row" style="margin:8px 0 0"><label class="lbl">工作表</label><select id="sheetBom" onchange="chooseSheet('bom')"></select></div>
+      </div>
+      <div class="drop" id="dropCad" onclick="document.getElementById('fileCad').click()">
+        <b>CAD 坐标文件（Pick &amp; Place）</b>
+        <span>点击选择或拖入 · 支持 .xlsx / .xls / .csv / .txt</span>
+        <input type="file" id="fileCad" class="hidden" accept=".xlsx,.xls,.csv,.txt" onchange="loadFile(this.files[0],'cad')">
+        <div class="fname" id="nameCad">未导入</div>
+        <div class="row" style="margin:8px 0 0"><label class="lbl">工作表</label><select id="sheetCad" onchange="chooseSheet('cad')"></select></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <label class="check"><input type="checkbox" id="optExpand" checked> 展开位号区间（如 R1-R4 → R1,R2,R3,R4）</label>
+      <label class="check"><input type="checkbox" id="optMil"> 坐标单位是 mil（勾选则 ×0.0254 转为 mm）</label>
+      <label class="check"><input type="checkbox" id="optFlipX"> X 坐标取反</label>
+      <label class="check"><input type="checkbox" id="optFlipY"> Y 坐标取反</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span> 输出格式：YSM20R / P-TOOL</h2>
+    <div class="warn-box" style="background:#ddf4ff;border-color:#b6e3ff;color:#0550ae;margin-top:0">
+      <b>已按 YSM20R 的 P-TOOL / CONV 转换码规范预设</b>：直接导出两张纯 ASCII 的 CSV（逗号分隔、无中文与空格）
+      <table style="margin-top:8px;background:#fff;font-size:12px;width:auto">
+        <tr><th>CAD 坐标文件</th><td>Designator, X, Y, R（单位 mm，板原点→元件中心，R 为贴装角度）</td></tr>
+        <tr><th>BOM 文件</th><td>Parts（型号/料号）, Comment（封装备注）, REF_START（位号群，支持 C1-C4）</td></tr>
+      </table>
+      <div style="margin-top:8px">文件名用英文短名（如 <code>PCB_A01_CAD.csv</code> / <code>PCB_A01_BOM.csv</code>）；在 P-TOOL 里配转换码 <code>.fmt</code> → CONV 转换 → 转存 VIOS → 补 Mark 与元件数据库 → U 盘导入 YSM20R。</div>
+    </div>
+    <p class="sub" style="margin-top:12px">若厂里已有现成雅马哈模板，也可导入下方对齐列名与列顺序；不影响上方两张 P-TOOL 标准文件导出。</p>
+    <div class="row" style="margin-top:12px">
+      <button onclick="document.getElementById('fileTpl').click()">导入现有雅马哈模板</button>
+      <input type="file" id="fileTpl" class="hidden" accept=".xlsx,.xls,.csv,.txt" onchange="loadTemplate(this.files[0])">
+      <span id="tplName" style="color:#57606a;font-size:12px">未导入模板</span>
+      <button id="btnClearTpl" class="hidden" onclick="clearTemplate()">移除模板</button>
+    </div>
+    <div id="tplArea" class="hidden" style="margin-top:14px">
+      <label class="check" style="margin-bottom:10px"><input type="checkbox" id="optTplOrder" checked> 按模板的列名称与列顺序导出（未匹配的列留空）</label>
+      <div class="map-grid" id="tplMap"></div>
+    </div>
+    <div id="stdArea" style="margin-top:14px">
+      <div style="font-size:12px;color:#57606a;margin-bottom:8px">标准输出列（点击开关，顺序按从左到右）：</div>
+      <div class="cols" id="stdCols"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">3</span> 字段映射（自动识别，可手动改）</h2>
+    <div class="grid2">
+      <div>
+        <div style="font-weight:600;margin-bottom:10px">BOM 列对应</div>
+        <div class="map-grid" id="bomMap"></div>
+      </div>
+      <div>
+        <div style="font-weight:600;margin-bottom:10px">CAD 坐标列对应</div>
+        <div class="map-grid" id="cadMap"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="primary" id="btnRun" onclick="runMerge()" disabled>开始合并与校验</button>
+      <span id="status" style="color:#57606a;font-size:12px">请先导入 BOM 与 CAD 坐标</span>
+    </div>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <h2><span class="step">4</span> 结果与校验</h2>
+    <div class="stats" id="stats"></div>
+    <div class="row">
+      <button class="primary" onclick="exportPTool('cad')">导出 YSM20R 坐标 CAD.csv</button>
+      <button class="primary" onclick="exportPTool('bom')">导出 YSM20R 料表 BOM.csv</button>
+    </div>
+    <div class="row">
+      <button onclick="exportCSV('place')">通用：贴装程序 CSV</button>
+      <button onclick="exportCSV('station')">通用：料站汇总 CSV</button>
+      <button onclick="exportCSV('issues')">通用：问题清单 CSV</button>
+      <label class="check"><input type="checkbox" id="optHeader" checked> 首行含列名（P-TOOL 转换码按跳过 1 行设置）</label>
+      <label class="check"><input type="checkbox" id="optBomOnly" onchange="renderTable()"> 仅看有问题 / 关键器件</label>
+      <label class="check"><input type="checkbox" id="optGbk"> 导出 GBK 编码</label>
+    </div>
+    <div id="issueBox" style="margin-top:12px"></div>
+    <div class="tbl-wrap" style="margin-top:14px" id="tblWrap"></div>
+  </div>
+</div>
+
+<script>
+const FIELDS = [
+  { key:'no',         name:'序号',       aliases:['no','no.','number','num','序号','项次','编号'] },
+  { key:'station',    name:'料站',       aliases:['station','feeder','feeder no','slot','position no','料站','站位','供料器','料槽','站位号'] },
+  { key:'partno',     name:'料号',       aliases:['part no','partno','part number','p/n','mpn','parts','元件名称','料号','部品番号','部品编号','物料编码','物料号','内部料号'] },
+  { key:'value',      name:'型号/规格',  aliases:['comment','value','spec','specification','description','型号','规格','参数','值','品名','描述','容值','阻值'] },
+  { key:'footprint',  name:'封装',       aliases:['footprint','foot print','package','pkg','封装','外形','焊盘'] },
+  { key:'designator', name:'位号',       aliases:['designator','ref','reference','refdes','location','designators','refstart','ref_start','位号','元件号','位置号','贴装位号','元件位号','贴装位置代码','贴装元件位置代码'] },
+  { key:'qty',        name:'数量',       aliases:['qty','quantity','count','数量','个数','用量'] },
+  { key:'x',          name:'X 坐标',     aliases:['x','x(mm)','x pos','x-pos','x坐标','x位置','贴装x','中心x','位置x','x方向坐标'] },
+  { key:'y',          name:'Y 坐标',     aliases:['y','y(mm)','y pos','y-pos','y坐标','y位置','贴装y','中心y','位置y','y方向坐标'] },
+  { key:'rot',        name:'角度',       aliases:['rotation','angle','rot','theta','degree','角度','旋转','旋转角度','方向','r方向坐标'] },
+  { key:'side',       name:'面别',       aliases:['layer','side','board side','mount side','面别','层面','贴装面','顶底层'] },
+  { key:'remark',     name:'备注',       aliases:['remark','note','notes','备注','说明','注释'] }
+];
+const BOM_KEYS = ['designator','partno','value','footprint','qty','station','remark'];
+const CAD_KEYS = ['designator','x','y','rot','side','footprint'];
+const STD_DEFAULT = ['no','station','partno','value','footprint','designator','qty','x','y','rot','side','remark'];
+const STATION_DEFAULT = ['station','partno','value','footprint','qty','designator','remark'];
+const CRITICAL = ['cpu','mcu','fpga','dsp','存储器','flash','ddr','ram','eeprom','电源ic','pmu','ldo','dcdc','dc-dc','射频ic','rf ic','蓝牙','wifi','stm32','esp32','nrf52','rtl87','mt76','nand','emmc','lpddr','soc','asic'];
+const NON_SMT = ['电池','喇叭','蜂鸣器','灯带','线材','排线','导线','电缆','手工焊','连接器(插件)','接插件','dip开关','继电器','散热片','螺丝','螺母','外壳','mAh'];
+
+const DATA = {
+  bom: { name:'', headers:[], rows:[], sheets:{}, sheetIndex:0, map:{} },
+  cad: { name:'', headers:[], rows:[], sheets:{}, sheetIndex:0, map:{} },
+  tpl: { name:'', headers:[], map:{} },
+  stdOn: [...STD_DEFAULT],
+  result: null
+};
+
+function norm(s) { return String(s||'').toLowerCase().replace(/[\s_\-()（）\[\]【】.:：/\\]/g,''); }
+function guessCol(headers, key) {
+  const f = FIELDS.find(x => x.key === key);
+  const aliases = f.aliases.map(norm);
+  for (const a of aliases) {
+    const hit = headers.find(h => norm(h) === a);
+    if (hit !== undefined) return hit;
+  }
+  for (const a of aliases) {
+    if (a.length < 2) continue;
+    const hit = headers.find(h => { const nh = norm(h); return nh && (nh.includes(a) || a.includes(nh)) && nh.length >= Math.min(a.length, 2); });
+    if (hit !== undefined) return hit;
+  }
+  return '';
+}
+function optHTML(headers, selected) {
+  return '<option value="">— 不映射 —</option>' + headers.map((h,i) =>
+    `<option value="${i}" ${String(i)===String(selected)?'selected':''}>${escapeHTML(h || '列'+(i+1))}</option>`).join('');
+}
+function escapeHTML(s) { return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function decodeText(buf) {
+  let txt = new TextDecoder('utf-8').decode(buf);
+  if (txt.includes('\uFFFD')) txt = new TextDecoder('gbk').decode(buf);
+  return txt;
+}
+function splitCSV(text, delim) {
+  text = text.replace(/^\uFEFF/, '');
+  const d = delim || ',';
+  const lines = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === d) { row.push(cell); cell = ''; }
+    else if (c === '\r') { if (text[i+1] === '\n') i++; row.push(cell); lines.push(row); row = []; cell = ''; }
+    else if (c === '\n') { row.push(cell); lines.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); lines.push(row); }
+  return lines.filter(r => r.some(v => String(v).trim() !== ''));
+}
+function detectDelim(text) {
+  const head = text.split(/\r?\n/).slice(0,6).join('\n');
+  const counts = { ',':(head.match(/,/g)||[]).length, '\t':(head.match(/\t/g)||[]).length, ';':(head.match(/;/g)||[]).length };
+  return Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+}
+function parseFile(buf, name) {
+  const ext = name.split('.').pop().toLowerCase();
+  if (ext === 'xlsx' || ext === 'xls') {
+    const wb = XLSX.read(buf, { type:'array', cellDates:false });
+    const sheets = {};
+    wb.SheetNames.forEach(sn => {
+      const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, defval:'', raw:false });
+      const clean = aoa.filter(r => r.some(v => String(v).trim() !== ''));
+      if (clean.length) sheets[sn] = clean;
+    });
+    return sheets;
+  }
+  const text = decodeText(buf);
+  const d = detectDelim(text);
+  const rows = splitCSV(text, d).map(r => r.map(s=>s.trim()));
+  return { [name]: rows };
+}
+
+async function loadFile(file, kind) {
+  if (!file) return;
+  try {
+    const buf = await file.arrayBuffer();
+    const sheets = parseFile(buf, file.name);
+    const sns = Object.keys(sheets);
+    if (!sns.length) throw new Error('文件为空');
+    DATA[kind] = { ...DATA[kind], name:file.name, sheets, sheetIndex:0, headers:sheets[sns[0]][0].map((h,i)=>String(h||('列'+(i+1)))), rows:sheets[sns[0]].slice(1) };
+    document.getElementById('name'+ (kind==='bom'?'Bom':'Cad')).textContent = '✓ ' + file.name + '（' + (DATA[kind].rows.length) + ' 行）';
+    const sel = document.getElementById('sheet'+ (kind==='bom'?'Bom':'Cad'));
+    sel.innerHTML = sns.map((s,i)=>`<option value="${i}" ${i===0?'selected':''}>${escapeHTML(s)}</option>`).join('');
+    autoMap(kind);
+    updateStatus();
+  } catch(e) { alert('读取失败：' + e.message); }
+}
+function chooseSheet(kind) {
+  const idx = Number(document.getElementById('sheet'+ (kind==='bom'?'Bom':'Cad')).value);
+  const sns = Object.keys(DATA[kind].sheets);
+  const table = DATA[kind].sheets[sns[idx]];
+  DATA[kind].sheetIndex = idx;
+  DATA[kind].headers = table[0].map((h,i)=>String(h||('列'+(i+1))));
+  DATA[kind].rows = table.slice(1);
+  autoMap(kind);
+  updateStatus();
+}
+function autoMap(kind) {
+  const keys = kind === 'bom' ? BOM_KEYS : CAD_KEYS;
+  const d = DATA[kind];
+  d.map = {};
+  keys.forEach(k => { d.map[k] = guessCol(d.headers, k); });
+  renderMaps();
+}
+function renderMaps() {
+  ['bom','cad'].forEach(kind => {
+    const keys = kind === 'bom' ? BOM_KEYS : CAD_KEYS;
+    const d = DATA[kind];
+    const el = document.getElementById(kind + 'Map');
+    el.innerHTML = keys.map(k => {
+      const f = FIELDS.find(x=>x.key===k);
+      return `<div class="map-item"><label>${f.name}</label><select onchange="DATA['${kind}'].map['${k}']=this.value">${optHTML(d.headers, d.map[k])}</select></div>`;
+    }).join('');
+  });
+  renderStdCols();
+  renderTplMap();
+}
+async function loadTemplate(file) {
+  if (!file) return;
+  try {
+    const buf = await file.arrayBuffer();
+    const sheets = parseFile(buf, file.name);
+    const sns = Object.keys(sheets);
+    const headers = sheets[sns[0]][0].map((h,i)=>String(h||('列'+(i+1)))).filter(h=>h.trim());
+    DATA.tpl = { name:file.name, headers, map:{} };
+    FIELDS.forEach(f => { DATA.tpl.map[f.key] = guessCol(headers, f.key); });
+    document.getElementById('tplName').textContent = '✓ 已导入：' + file.name + '（' + headers.length + ' 列）';
+    document.getElementById('btnClearTpl').classList.remove('hidden');
+    document.getElementById('tplArea').classList.remove('hidden');
+    document.getElementById('stdArea').classList.add('hidden');
+    renderTplMap();
+  } catch(e) { alert('模板读取失败：' + e.message); }
+}
+function clearTemplate() {
+  DATA.tpl = { name:'', headers:[], map:{} };
+  document.getElementById('tplName').textContent = '未导入模板';
+  document.getElementById('btnClearTpl').classList.add('hidden');
+  document.getElementById('tplArea').classList.add('hidden');
+  document.getElementById('stdArea').classList.remove('hidden');
+}
+function renderTplMap() {
+  const el = document.getElementById('tplMap');
+  if (!DATA.tpl.headers.length) { el.innerHTML=''; return; }
+  el.innerHTML = FIELDS.map(f =>
+    `<div class="map-item"><label>${f.name} → 模板列</label><select onchange="DATA.tpl.map['${f.key}']=this.value">${optHTML(DATA.tpl.headers, DATA.tpl.map[f.key])}</select></div>`
+  ).join('');
+}
+function renderStdCols() {
+  const el = document.getElementById('stdCols');
+  el.innerHTML = STD_DEFAULT.map(k => {
+    const f = FIELDS.find(x=>x.key===k);
+    return `<div class="col-chip ${DATA.stdOn.includes(k)?'on':''}" onclick="toggleCol('${k}')">${f.name}</div>`;
+  }).join('');
+}
+function toggleCol(k) {
+  const i = DATA.stdOn.indexOf(k);
+  if (i >= 0) DATA.stdOn.splice(i,1); else DATA.stdOn.push(k);
+  DATA.stdOn.sort((a,b)=>STD_DEFAULT.indexOf(a)-STD_DEFAULT.indexOf(b));
+  renderStdCols();
+}
+function updateStatus() {
+  const ok = DATA.bom.rows.length > 0 && DATA.cad.rows.length > 0;
+  document.getElementById('btnRun').disabled = !ok;
+  document.getElementById('status').textContent = ok
+    ? `已就绪：BOM ${DATA.bom.rows.length} 行，CAD ${DATA.cad.rows.length} 行`
+    : '请先导入 BOM 与 CAD 坐标';
+}
+function cell(row, headers, colIdx) {
+  if (colIdx === '' || colIdx === undefined || colIdx === null) return '';
+  const i = Number(colIdx);
+  return String(row[i] == null ? '' : row[i]).trim();
+}
+function splitDesignators(str) {
+  let s = String(str||'').replace(/[，、；;\s]+/g, ',').replace(/[~～]/g,'-').trim();
+  if (!s) return [];
+  const out = [];
+  s.split(',').forEach(part => {
+    part = part.trim();
+    if (!part) return;
+    const m = part.match(/^([A-Za-z]+)(\d+)\s*-\s*([A-Za-z]+)?(\d+)$/);
+    if (m) {
+      const pre = m[1], a = Number(m[2]), b = Number(m[4]);
+      if (b >= a && b - a <= 2000) { for (let i=a;i<=b;i++) out.push(pre + i); return; }
+    }
+    out.push(part);
+  });
+  return [...new Set(out)];
+}
+function num(v) {
+  const s = String(v==null?'':v).trim().replace(/,/g,'').replace(/[^\d.\-]/g,'');
+  if (!s || s === '-' || s === '.' || s === '-.') return '';
+  const n = Number(s);
+  return isNaN(n) ? '' : n;
+}
+function isCritical(text) {
+  const s = String(text||'').toLowerCase();
+  return CRITICAL.some(k => s.includes(k));
+}
+function isNonSmt(text) {
+  const s = String(text||'').toLowerCase();
+  return NON_SMT.some(k => s.includes(k.toLowerCase()));
+}
+function runMerge() {
+  const bm = DATA.bom.map, cm = DATA.cad.map;
+  if (bm.designator === '') { alert('请先在字段映射中指定 BOM 的「位号」列'); return; }
+  if (cm.designator === '') { alert('请先在字段映射中指定 CAD 的「位号」列'); return; }
+  const expand = document.getElementById('optExpand').checked;
+  const mil = document.getElementById('optMil').checked;
+  const flipX = document.getElementById('optFlipX').checked;
+  const flipY = document.getElementById('optFlipY').checked;
+
+  const bomMap = {}, bomRowIssues = [];
+  DATA.bom.rows.forEach((r, idx) => {
+    const raw = cell(r, DATA.bom.headers, bm.designator);
+    const list = expand ? splitDesignators(raw) : raw.split(/[,，;；\s]+/).filter(Boolean);
+    const qtyRaw = num(cell(r, DATA.bom.headers, bm.qty));
+    if (qtyRaw !== '' && list.length && Number(qtyRaw) !== list.length) {
+      bomRowIssues.push({ type:'warn', msg:`BOM 第 ${idx+2} 行：数量 ${qtyRaw} 与位号数 ${list.length} 不一致（${raw}）` });
+    }
+    const info = {
+      partno: cell(r, DATA.bom.headers, bm.partno),
+      value: cell(r, DATA.bom.headers, bm.value),
+      footprint: cell(r, DATA.bom.headers, bm.footprint),
+      qty: qtyRaw === '' ? list.length : qtyRaw,
+      station: cell(r, DATA.bom.headers, bm.station),
+      remark: cell(r, DATA.bom.headers, bm.remark),
+      rawDes: raw, bomLine: idx + 2
+    };
+    if (isNonSmt(info.value + ' ' + info.remark)) info.nonSmt = true;
+    list.forEach(d => {
+      if (bomMap[d]) bomRowIssues.push({ type:'err', msg:`BOM 位号重复：${d}（第 ${bomMap[d].bomLine} 行与第 ${info.bomLine} 行）` });
+      else bomMap[d] = info;
+    });
+  });
+
+  const cadSeen = {}, rows = [], issues = [], usedBom = new Set();
+  DATA.cad.rows.forEach((r, idx) => {
+    const des = cell(r, DATA.cad.headers, cm.designator).toUpperCase();
+    if (!des) return;
+    if (cadSeen[des]) issues.push({ type:'err', msg:`CAD 坐标重复位号：${des}（第 ${idx+2} 行）` });
+    cadSeen[des] = true;
+    const b = bomMap[des];
+    if (b) usedBom.add(des);
+    let x = num(cell(r, DATA.cad.headers, cm.x));
+    let y = num(cell(r, DATA.cad.headers, cm.y));
+    if (x !== '') { if (mil) x *= 0.0254; if (flipX) x = -x; x = Math.round(x*1000)/1000; }
+    if (y !== '') { if (mil) y *= 0.0254; if (flipY) y = -y; y = Math.round(y*1000)/1000; }
+    let rot = num(cell(r, DATA.cad.headers, cm.rot));
+    if (rot !== '') rot = ((rot % 360) + 360) % 360;
+    const sideRaw = cell(r, DATA.cad.headers, cm.side);
+    const side = /bot|bottom|b\b|底|背面/i.test(sideRaw) ? 'BOT' : (/top|t\b|顶|正面/i.test(sideRaw) ? 'TOP' : sideRaw);
+    const fpCad = cell(r, DATA.cad.headers, cm.footprint);
+    const flags = [];
+    if (!b) { flags.push('BOM缺料'); issues.push({ type:'err', msg:`坐标有位号 ${des}，但 BOM 中找不到（CAD 第 ${idx+2} 行）` }); }
+    if (b && x === '' && y === '') { flags.push('缺坐标'); }
+    if (b && !b.partno && !b.value) { flags.push('无料号/型号'); issues.push({ type:'warn', msg:`${des}：BOM 无料号也无型号，请人工补齐` }); }
+    if (b && fpCad && b.footprint && norm(fpCad) !== norm(b.footprint)) {
+      flags.push('封装不一致'); issues.push({ type:'warn', msg:`${des}：封装不一致，BOM=${b.footprint}，CAD=${fpCad}` });
+    }
+    if (b && b.nonSmt) { flags.push('非SMT物料'); issues.push({ type:'warn', msg:`${des}：疑似非 SMT 物料（${b.value || b.remark}），请人工确认是否贴片` }); }
+    if (rot !== '' && ![0,90,180,270].includes(rot)) flags.push('角度待确认');
+    const critical = isCritical((b ? b.value + ' ' + b.partno : '') + ' ' + fpCad);
+    if (critical) flags.push('关键器件');
+
+    rows.push({
+      no: rows.length + 1,
+      station: b ? b.station : '',
+      partno: b ? b.partno : '',
+      value: b ? b.value : '',
+      footprint: b ? (b.footprint || fpCad) : fpCad,
+      designator: des,
+      qty: b ? b.qty : 1,
+      x, y, rot, side, remark: b ? b.remark : '',
+      _flags: flags, _critical: critical, _bomLine: b ? b.bomLine : ''
+    });
+  });
+
+  Object.keys(bomMap).forEach(d => {
+    if (cadSeen[d]) return;
+    const b = bomMap[d];
+    issues.push({ type:'err', msg:`BOM 有位号 ${d}，但 CAD 坐标中找不到（BOM 第 ${b.bomLine} 行）` });
+    if (expand) rows.push({ no:0, station:b.station, partno:b.partno, value:b.value, footprint:b.footprint,
+      designator:d, qty:1, x:'', y:'', rot:'', side:'', remark:b.remark, _flags:['无坐标'], _critical:isCritical(b.value+' '+b.partno), _bomLine:b.bomLine });
+  });
+  issues.unshift(...bomRowIssues);
+
+  const stationRows = [];
+  const groups = {};
+  rows.forEach(r => {
+    if (r._flags.includes('BOM缺料') || r._flags.includes('无坐标')) return;
+    const key = (r.partno || r.value || '未命名') + '|' + (r.footprint || '');
+    if (!groups[key]) {
+      groups[key] = { station:r.station, partno:r.partno, value:r.value, footprint:r.footprint, qty:0, designators:[], remark:r.remark, _critical:r._critical };
+      stationRows.push(groups[key]);
+    }
+    groups[key].qty += Number(r.qty || 1);
+    groups[key].designators.push(r.designator);
+    if (!groups[key].station && r.station) groups[key].station = r.station;
+  });
+  stationRows.forEach(g => { g.designators = g.designators.join(','); });
+
+  // YSM20R / P-TOOL 规范检查
+  stationRows.forEach(g => {
+    const p = ptoolClean(g.partno || g.value), c = ptoolClean(g.footprint || g.value);
+    if (p.length > 19 || c.length > 19) issues.push({ type:'warn', msg:`P-TOOL 字段超长（限 19 字符）：${(p||c).slice(0,30)} → 请缩短型号或封装名` });
+    if ((g.partno && p !== String(g.partno)) || (g.footprint && c !== String(g.footprint))) {
+      issues.push({ type:'warn', msg:`${g.designators.slice(0,30)}：型号/封装含中文或空格，导出 P-TOOL 文件时已自动清除，请核对` });
+    }
+    if (!p) issues.push({ type:'err', msg:`P-TOOL 料表 Parts 为空（位号 ${g.designators.slice(0,40)}），请补料号/型号` });
+  });
+  const stationCnt = new Set(rows.map(r=>r.station).filter(Boolean)).size;
+  if (stationCnt > 140) issues.push({ type:'warn', msg:`已填写料站 ${stationCnt} 个，超过 YSM20R 固定式料站上限 140 种（车式 128 种 8mm 换算），请核对` });
+
+  DATA.result = { rows, stationRows, issues, critical: rows.filter(r=>r._critical).map(r=>r.designator) };
+  document.getElementById('resultCard').classList.remove('hidden');
+  renderStats();
+  renderIssues();
+  renderTable();
+  document.getElementById('resultCard').scrollIntoView({ behavior:'smooth' });
+}
+function renderStats() {
+  const R = DATA.result;
+  const errs = R.issues.filter(i=>i.type==='err').length;
+  const warns = R.issues.filter(i=>i.type==='warn').length;
+  const items = [
+    ['贴装点位', R.rows.length], ['料号种类', R.stationRows.length],
+    ['严重问题', errs], ['提醒', warns], ['关键器件', R.critical.length]
+  ];
+  document.getElementById('stats').innerHTML = items.map(([k,v]) =>
+    `<div class="stat"><b style="color:${(k==='严重问题'&&v>0)?'#cf222e':(k==='关键器件'&&v>0?'#bf8700':'#1f883d')}">${v}</b><span>${k}</span></div>`).join('');
+}
+function renderIssues() {
+  const R = DATA.result;
+  const errs = R.issues.filter(i=>i.type==='err');
+  const warns = R.issues.filter(i=>i.type==='warn');
+  let html = '';
+  if (errs.length) html += `<div class="warn-box" style="background:#ffebe9;border-color:#ff8182;color:#82071e"><b>严重问题 ${errs.length} 条（必须处理后再上机）</b><div class="list" style="margin-top:6px;background:#fff">${errs.map(i=>'• '+escapeHTML(i.msg)).join('<br>')}</div></div>`;
+  if (warns.length) html += `<div class="warn-box"><b>人工复核提醒 ${warns.length} 条</b><div class="list" style="margin-top:6px;background:#fff">${warns.map(i=>'• '+escapeHTML(i.msg)).join('<br>')}</div></div>`;
+  if (R.critical.length) html += `<div class="warn-box"><b>关键器件清单（必做人工二次审核）</b>：${escapeHTML([...new Set(R.critical)].join(', '))}</div>`;
+  if (!html) html = '<div style="color:#1f883d;font-weight:600">✓ 未发现缺料、缺坐标、重复位号等问题，仍请核对首件。</div>';
+  document.getElementById('issueBox').innerHTML = html;
+}
+function outputColumns(mode) {
+  if (mode !== 'place') return STATION_DEFAULT;
+  if (DATA.tpl.headers.length && document.getElementById('optTplOrder').checked) return DATA.tpl.headers;
+  return DATA.stdOn;
+}
+function fieldFromTplHeader(header) {
+  const found = Object.entries(DATA.tpl.map).find(([k,h]) => h === header);
+  return found ? found[0] : '';
+}
+function buildExportRows(mode) {
+  const cols = outputColumns(mode);
+  const source = mode === 'place' ? DATA.result.rows : mode === 'station' ? DATA.result.stationRows : DATA.result.issues.map((i,idx)=>({ no:idx+1, level:i.type==='err'?'严重':'提醒', message:i.msg }));
+  const useTpl = mode === 'place' && DATA.tpl.headers.length && document.getElementById('optTplOrder').checked;
+  return { cols, rows: source.map(r => {
+    const o = {};
+    cols.forEach(h => {
+      const key = useTpl ? fieldFromTplHeader(h) : h;
+      o[h] = key && r[key] !== undefined && r[key] !== null ? r[key] : '';
+    });
+    return o;
+  })};
+}
+function renderTable() {
+  const only = document.getElementById('optBomOnly').checked;
+  const source = only ? DATA.result.rows.filter(r => r._flags.length) : DATA.result.rows;
+  const cols = outputColumns('place');
+  const useTpl = DATA.tpl.headers.length && document.getElementById('optTplOrder').checked;
+  const head = cols.map(h => `<th>${escapeHTML(h)}</th>`).join('') + (useTpl ? '' : '<th>状态</th>');
+  const body = source.map(r => {
+    let cls = '';
+    if (r._flags.includes('BOM缺料') || r._flags.includes('无坐标')) cls = 'err';
+    else if (r._flags.length) cls = 'warn';
+    if (r._critical) cls += ' crit';
+    const tds = cols.map(h => {
+      const key = useTpl ? fieldFromTplHeader(h) : h;
+      return `<td>${escapeHTML(key ? r[key] : '')}</td>`;
+    }).join('');
+    const badges = r._flags.map(f => `<span class="pill ${['BOM缺料','无坐标','封装不一致','角度待确认','无料号/型号'].includes(f)?'red':'yellow'}">${f}</span>`).join('');
+    return `<tr class="${cls}">${tds}${useTpl ? '' : '<td>'+badges+'</td>'}</tr>`;
+  }).join('');
+  document.getElementById('tblWrap').innerHTML = `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+function ptoolClean(s) {
+  return String(s==null?'':s).replace(/[\s\u3000]+/g,'').replace(/[，,、~～]/g,'-').replace(/[^\x20-\x7E]/g,'');
+}
+function compressDes(list) {
+  const byPre = {};
+  list.forEach(d => {
+    const m = String(d).match(/^([A-Za-z]+)(\d+)$/);
+    if (m) { (byPre[m[1]] = byPre[m[1]] || []).push(Number(m[2])); }
+    else { (byPre['#'] = byPre['#'] || []).push(d); }
+  });
+  const out = [];
+  Object.keys(byPre).forEach(pre => {
+    if (pre === '#') { out.push(...byPre['#']); return; }
+    const nums = [...new Set(byPre[pre])].sort((a,b)=>a-b);
+    let i = 0;
+    while (i < nums.length) {
+      let j = i;
+      while (j + 1 < nums.length && nums[j+1] === nums[j] + 1) j++;
+      out.push(j > i ? `${pre}${nums[i]}-${pre}${nums[j]}` : `${pre}${nums[i]}`);
+      i = j + 1;
+    }
+  });
+  return out.join(',');
+}
+function exportPTool(kind) {
+  if (!DATA.result) return;
+  const withHeader = document.getElementById('optHeader').checked;
+  const lines = [];
+  if (kind === 'cad') {
+    if (withHeader) lines.push('Designator,X,Y,R');
+    DATA.result.rows.filter(r => r.x !== '' && r.y !== '').forEach(r => {
+      lines.push([ptoolClean(r.designator), r.x, r.y, r.rot === '' ? 0 : r.rot].join(','));
+    });
+  } else {
+    if (withHeader) lines.push('Parts,Comment,REF_START');
+    DATA.result.stationRows.forEach(g => {
+      const parts = ptoolClean(g.partno || g.value);
+      const comment = ptoolClean(g.footprint || g.value);
+      const ref = ptoolClean(compressDes(String(g.designators||'').split(',').filter(Boolean)));
+      if (!parts && !comment && !ref) return;
+      lines.push([parts, comment, ref].join(','));
+    });
+  }
+  const blob = new Blob([lines.join('\r\n')], { type:'text/csv;charset=us-ascii' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (kind === 'cad' ? 'YSM20R_CAD_' : 'YSM20R_BOM_') + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+function exportCSV(mode) {
+  const { cols, rows } = buildExportRows(mode);
+  const esc = v => { const s = String(v==null?'':v); return /[",\n\r]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; };
+  const csv = '\uFEFF' + [cols.map(esc).join(','), ...rows.map(r => cols.map(h => esc(r[h])).join(','))].join('\r\n');
+  const gbk = document.getElementById('optGbk').checked;
+  const blob = gbk
+    ? new Blob([new TextEncoder('gbk').encode(csv.replace(/^\uFEFF/,''))], { type:'text/csv;charset=gbk' })
+    : new Blob([csv], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `雅马哈_${mode==='place'?'贴装程序':mode==='station'?'料站汇总':'问题清单'}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+['Bom','Cad'].forEach((k,i) => {
+  const drop = document.getElementById('drop'+k);
+  drop.addEventListener('dragover', e=>{ e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', ()=>drop.classList.remove('over'));
+  drop.addEventListener('drop', e=>{ e.preventDefault(); drop.classList.remove('over'); loadFile(e.dataTransfer.files[0], i===0?'bom':'cad'); });
+});
+renderStdCols();
+</script>
+</body>
+</html>
